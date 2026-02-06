@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slaughter the Spike</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ff4444;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* DECK BUILDING SCREEN */
+        .deck-building {
+            text-align: center;
+        }
+
+        .deck-building-info {
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: #aaa;
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .deck-building-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .card-selection-area {
+            text-align: center;
+        }
+
+        .card-selection-area h3 {
+            margin-bottom: 15px;
+            color: #ff4444;
+        }
+
+        .available-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+            min-height: 300px;
+        }
+
+        .available-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .available-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .available-card:hover {
+            transform: scale(1.08);
+            border-color: #fff;
+            box-shadow: 0 0 20px #667eea;
+        }
+
+        .available-card-icon {
+            font-size: 40px;
+            margin-bottom: 5px;
+        }
+
+        .available-card-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .available-card-energy {
+            background: rgba(0,0,0,0.3);
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #ffeb3b;
+            font-weight: bold;
+        }
+
+        .available-card-effect {
+            font-size: 12px;
+            color: #ddd;
+            flex-grow: 1;
+            margin-bottom: 10px;
+        }
+
+        .select-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+
+        .select-button:hover {
+            background: #45a049;
+        }
+
+        .deck-display {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: left;
+        }
+
+        .deck-display h3 {
+            margin-bottom: 15px;
+            color: #ff4444;
+        }
+
+        .deck-cards-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .deck-card-item {
+            background: #444;
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+        .remove-card-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .remove-card-btn:hover {
+            background: #ff4444;
+        }
+
+        .start-button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .start-button:hover:not(:disabled) {
+            background: #ff6b6b;
+        }
+
+        .start-button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        /* BATTLE SCREEN */
+        .battle-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .battle-section {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%);
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #3a3a3a;
+        }
+
+        .battle-section h2 {
+            margin-bottom: 15px;
+            color: #ff4444;
+            font-size: 22px;
+        }
+
+        .wave-counter {
+            background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #ffeb3b;
+            border-left: 4px solid #ffeb3b;
+        }
+
+        .health-bar {
+            background: #444;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid #3a3a3a;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .energy-display {
+            background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #ffeb3b;
+            border-left: 4px solid #ffeb3b;
+        }
+
+        .discard-pile {
+            background: #3a3a3a;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .enemies-list {
+            margin-bottom: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .enemy-item {
+            background: linear-gradient(135deg, #3a2a2a 0%, #2a1a1a 100%);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            border-left: 4px solid #ff6b6b;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .enemy-item:hover {
+            background: linear-gradient(135deg, #454545 0%, #353535 100%);
+            transform: translateX(5px);
+        }
+
+        .enemy-item.selected {
+            border-left-color: #4CAF50;
+            background: linear-gradient(135deg, #2a4a2a 0%, #1a3a1a 100%);
+            box-shadow: 0 0 15px #4CAF50;
+        }
+
+        .enemy-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .enemy-icon {
+            font-size: 28px;
+            margin-right: 10px;
+        }
+
+        .enemy-name {
+            color: #ff6b6b;
+            font-size: 16px;
+        }
+
+        .enemy-description {
+            font-size: 11px;
+            color: #999;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #3a3a3a;
+            display: none;
+            font-style: italic;
+        }
+
+        .enemy-item:hover .enemy-description {
+            display: block;
+        }
+
+        .enemy-stats {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        .enemy-block-indicator {
+            background: #555;
+            padding: 5px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #ffeb3b;
+            display: inline-block;
+        }
+
+        .hand-section {
+            margin-top: 20px;
+            border-top: 1px solid #444;
+            padding-top: 15px;
+        }
+
+        .hand-section h3 {
+            margin-bottom: 10px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .hand-cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .hand-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            padding: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 10px;
+            transition: all 0.2s;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hand-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .hand-card-icon {
+            font-size: 24px;
+            margin-bottom: 3px;
+        }
+
+        .hand-card:hover:not(.disabled) {
+            transform: translateY(-5px);
+            border-color: #fff;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .hand-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #666;
+        }
+
+        .hand-card-name {
+            font-weight: bold;
+            margin-bottom: 2px;
+            font-size: 11px;
+        }
+
+        .hand-card-energy {
+            font-size: 11px;
+            color: #ffeb3b;
+            font-weight: bold;
+        }
+
+        .hand-card-effect {
+            font-size: 9px;
+            color: #ddd;
+            margin-top: 2px;
+            line-height: 1.2;
+        }
+
+        .hand-card-type {
+            font-size: 8px;
+            color: #aaa;
+            margin-top: 1px;
+        }
+
+        .end-turn-button {
+            background: linear-gradient(135deg, #ff9800 0%, #e68900 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: all 0.3s;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .end-turn-button:hover {
+            background: linear-gradient(135deg, #ffaa00 0%, #ff9800 100%);
+            box-shadow: 0 0 15px rgba(255, 152, 0, 0.5);
+        }
+
+        /* WAVE REWARD SCREEN */
+        .wave-reward {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%);
+            border-radius: 8px;
+        }
+
+        .wave-reward h2 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .wave-reward-subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .reward-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .reward-option {
+            background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+            padding: 25px;
+            border-radius: 8px;
+            border: 2px solid #3a3a3a;
+        }
+
+        .reward-option h3 {
+            color: #ff4444;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .heal-all-button,
+        .upgrade-button {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff4444 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .heal-all-button:hover {
+            background: linear-gradient(135deg, #ff7777 0%, #ff5555 100%);
+            box-shadow: 0 0 15px rgba(255, 68, 68, 0.5);
+        }
+
+        .upgrade-button:hover {
+            background: linear-gradient(135deg, #ff7777 0%, #ff5555 100%);
+            box-shadow: 0 0 15px rgba(255, 68, 68, 0.5);
+        }
+
+        .upgrade-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .upgrade-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            padding: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            transition: all 0.2s;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .upgrade-card:hover {
+            transform: scale(1.05);
+            border-color: #fff;
+            box-shadow: 0 0 15px #667eea;
+        }
+
+        .upgrade-card-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-card-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-card-effect {
+            font-size: 10px;
+            color: #ddd;
+        }
+
+        .reward-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .reward-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .reward-card:hover {
+            transform: scale(1.08);
+            border-color: #fff;
+            box-shadow: 0 0 15px #667eea;
+        }
+
+        .reward-card-icon {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        .reward-card-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .reward-card-effect {
+            font-size: 12px;
+            color: #ddd;
+            margin-bottom: 10px;
+        }
+
+        .reward-select-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+
+        .reward-select-button:hover {
+            background: #45a049;
+        }
+
+        /* GAME OVER SCREEN */
+        .game-over {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .game-over h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .win {
+            color: #4CAF50;
+        }
+
+        .lose {
+            color: #ff6b6b;
+        }
+
+        .game-over-info {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #aaa;
+        }
+
+        .restart-button {
+            background: linear-gradient(135deg, #ff4444 0%, #ff6b6b 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .restart-button:hover {
+            background: linear-gradient(135deg, #ff5555 0%, #ff7777 100%);
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+        }
+
+        .deck-info {
+            background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            border-left: 4px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔪 SLAUGHTER THE SPIKE 🔪</h1>
+
+        <!-- DECK BUILDING SCREEN -->
+        <div id="deckBuildingScreen" class="screen active">
+            <div class="deck-building">
+                <div class="deck-building-info">
+                    Vali 20 kaarti oma pakki. Vali järjest 3 kaardi hulgast - valitud kaardi asemele tulevad 3 uut kaarti.
+                </div>
+
+                <div class="deck-building-main">
+                    <div class="card-selection-area">
+                        <h3>Kaardi valik:</h3>
+                        <div class="available-cards" id="availableCards"></div>
+                    </div>
+
+                    <div class="deck-display">
+                        <h3>Sinu pakk (0/20):</h3>
+                        <div class="deck-cards-list" id="deckList"></div>
+                        <button class="start-button" id="startButton" disabled>Alusta lahingut!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BATTLE SCREEN -->
+        <div id="battleScreen" class="screen">
+            <div class="battle-grid">
+                <div class="battle-section player-section">
+                    <h2>🗡️ Sina</h2>
+                    <div class="wave-counter" id="playerWaveCounter">Laine 1</div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="playerHealthFill" style="width: 100%;">
+                            <span id="playerHealthText">100/100</span>
+                        </div>
+                    </div>
+                    <div class="energy-display" id="energyDisplay">Energia: 3/3</div>
+                    <div class="deck-info" id="deckInfo">Pakis: 20 | Prügis: 0</div>
+                    <div class="hand-section">
+                        <h3>Sinu käsi:</h3>
+                        <div class="hand-cards" id="handCards"></div>
+                    </div>
+                    <button class="end-turn-button" id="endTurnButton">Lõpeta käik</button>
+                </div>
+
+                <div class="battle-section enemy-section">
+                    <h2>🐛 Vaenlased</h2>
+                    <div id="targetInfo" style="font-size: 12px; color: #aaa; margin-bottom: 10px;">Vali vaenlane rünnakuks</div>
+                    <div class="enemies-list" id="enemiesList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WAVE REWARD SCREEN -->
+        <div id="waveRewardScreen" class="screen">
+            <div class="wave-reward">
+                <h2>✨ Lainet läbisid! ✨</h2>
+                <div class="wave-reward-subtitle" id="waveRewardSubtitle">Vali uus kaart</div>
+                
+                <div id="normalReward">
+                    <div class="reward-cards" id="rewardCards"></div>
+                </div>
+
+                <div id="upgradeReward" style="display: none;">
+                    <div class="reward-options">
+                        <div class="reward-option">
+                            <h3>❤️ Taastamine</h3>
+                            <p style="font-size: 12px; color: #aaa; margin-bottom: 15px;">Taastage kõik elud</p>
+                            <button class="heal-all-button" onclick="game.healAll()">Taastada kõik elud</button>
+                        </div>
+                        <div class="reward-option">
+                            <h3>📈 Upgrade</h3>
+                            <p style="font-size: 12px; color: #aaa; margin-bottom: 15px;">Tõstke kaardi võimsust</p>
+                            <div class="upgrade-cards" id="upgradeCardsList"></div>
+                            <button class="upgrade-button" onclick="game.proceedAfterUpgrade()" style="margin-top: 15px;">Jätka mänguga</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="gameOverScreen" class="screen">
+            <div class="game-over">
+                <h1 id="gameOverTitle" class="win">Sa võitsid!</h1>
+                <div class="game-over-info" id="gameOverInfo">
+                    Sa saavutasid 25 laineid!
+                </div>
+                <button class="restart-button" id="restartButton">Alusta uuesti</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CARD_LIBRARY = [
+            // Rünnakud (Attack)
+            { name: 'Löök', energy: 1, damage: 4, type: 'attack', icon: '👊', effect: '+4 kahjustust', price: 1 },
+            { name: 'Tugev löök', energy: 2, damage: 8, type: 'attack', icon: '💥', effect: '+8 kahjustust', price: 2 },
+            { name: 'Surmaline löök', energy: 4, damage: 15, type: 'attack', icon: '⚔️', effect: '+15 kahjustust', price: 4 },
+            { name: 'Nõel', energy: 1, damage: 3, type: 'attack', icon: '📍', effect: '+3 kahjustust', price: 1 },
+            { name: 'Kolmekordne rünnak', energy: 3, damage: 12, type: 'attack', icon: '⚡', effect: '+12 kahjustust', price: 3 },
+            { name: 'Kirvega löök', energy: 2, damage: 7, type: 'attack', icon: '🪓', effect: '+7 kahjustust', price: 2 },
+            { name: 'Tulepall', energy: 3, damage: 10, type: 'attack', icon: '🔥', effect: '+10 kahjustust', price: 3 },
+            
+            // Kaitse (Block)
+            { name: 'Rüü', energy: 2, damage: 0, type: 'block', icon: '🛡️', block: 5, effect: 'Saa 5 kaitset', price: 2 },
+            { name: 'Tugevam rüü', energy: 3, damage: 0, type: 'block', icon: '🏰', block: 8, effect: 'Saa 8 kaitset', price: 3 },
+            { name: 'Tugevaim rüü', energy: 3, damage: 0, type: 'block', icon: '🧱', block: 10, effect: 'Saa 10 kaitset', price: 3 },
+            { name: 'Immuunsus', energy: 3, damage: 5, type: 'mixed', icon: '✨', block: 5, effect: 'Rünnak + 5 kaitset', price: 3 },
+            
+            // Energia (Energy)
+            { name: 'Kiirenemine', energy: 1, damage: 0, type: 'energy', icon: '⚡', effect: '+1 energia', price: 1 },
+            { name: 'Jõuline kiirenemine', energy: 2, damage: 0, type: 'energy', icon: '🚀', effect: '+2 energiat', price: 2 },
+            { name: 'Energia puu', energy: 0, damage: 0, type: 'energy', icon: '🌳', effect: '+2 max energiat', price: 2 },
+            
+            // Elu taastamine (Healing)
+            { name: 'Pühakeskkond', energy: 2, damage: 0, type: 'heal', icon: '💚', effect: 'Taasta 5 elu', price: 2 },
+            { name: 'Suur kergendus', energy: 4, damage: 0, type: 'heal', icon: '💚💚', effect: 'Taasta 12 elu', price: 4 },
+            { name: 'Elu jook', energy: 1, damage: 0, type: 'heal', icon: '🧪', effect: 'Taasta 3 elu', price: 1 },
+            
+            // AOE
+            { name: 'Ussisurma torm', energy: 2, damage: 6, type: 'aoe', icon: '🌪️', effect: '+6 kahjustust kõigile', price: 2 },
+            { name: 'Mürgipilv', energy: 3, damage: 8, type: 'aoe', icon: '☠️', effect: '+8 kahjustust kõigile', price: 3 },
+            { name: 'Põlev puhang', energy: 3, damage: 10, type: 'aoe', icon: '🔥💨', effect: '+10 kahjustust kõigile', price: 3 },
+            
+            // Hübriidid (Hybrid)
+            { name: 'Kiirus', energy: 1, damage: 2, type: 'hybrid', icon: '⚡👊', effect: '+2 dmg, +1 energia', price: 1 },
+            { name: 'Kaitsev rünnak', energy: 2, damage: 5, type: 'hybrid', icon: '🛡️👊', block: 3, effect: '+5 dmg, +3 kaitset', price: 2 },
+            { name: 'Elu nälg', energy: 3, damage: 6, type: 'hybrid', icon: '🧛', effect: '+6 dmg, taasta 3 elu', price: 3 },
+            { name: 'Kahekordne löök', energy: 2, damage: 6, type: 'hybrid', icon: '👊👊', effect: '+6 dmg, tõsta energiat', price: 2 },
+            
+            // Erilised (Special)
+            { name: 'Ussisurma fookus', energy: 2, damage: 0, type: 'special', icon: '👁️', effect: 'Järgmine kaart maksab 1 vähem', price: 2 },
+            { name: 'Pimestamine', energy: 1, damage: 0, type: 'special', icon: '🌫️', effect: 'Vastane ei saa rünnata', price: 1 },
+            { name: 'Kaose võlu', energy: 3, damage: 0, type: 'special', icon: '🎭', effect: 'Jäta kaks vastseid vahele', price: 3 },
+        ];
+
+        const ENEMY_TYPES = [
+            { 
+                name: 'Uss', 
+                icon: '🐛', 
+                health: 15, 
+                damage: 3, 
+                blockChance: 0.3,
+                description: 'Tavaliline uss. Mitte ohtlik aga nõudlik.'
+            },
+            { 
+                name: 'Kiilne uss', 
+                icon: '🐍', 
+                health: 20, 
+                damage: 4, 
+                blockChance: 0.35,
+                description: 'Teravam uss, millel on parem kaitse.'
+            },
+            { 
+                name: 'Kuudist tulnud inimene', 
+                icon: '👽', 
+                health: 18, 
+                damage: 5, 
+                blockChance: 0.25,
+                description: 'Imelik olend. Teeb rohkem kahju aga vähem eluid.'
+            },
+            { 
+                name: 'Mürgine uss', 
+                icon: '☠️', 
+                health: 12, 
+                damage: 6, 
+                blockChance: 0.4,
+                description: 'Väga mürgine! Tavaliselt nõrk aga mürk teeb enamiku tööst.'
+            },
+            { 
+                name: 'Sitke uss', 
+                icon: '🐛🐛', 
+                health: 30, 
+                damage: 3, 
+                blockChance: 0.2,
+                description: 'Suur uss. Raske tappa aga aeglane sind tapma.'
+            },
+            { 
+                name: 'Nõid', 
+                icon: '🧙', 
+                health: 20, 
+                damage: 3, 
+                blockChance: 0.25,
+                description: 'Kasutab musta maagiat! Loob väikseid luukeresid.',
+                summonSketon: true
+            },
+        ];
+
+        class Game {
+            constructor() {
+                this.gamePhase = 'deckBuilding';
+                this.playerDeck = [];
+                this.discardPile = [];
+                this.currentCards = this.getThreeRandomCards();
+                this.hand = [];
+                this.playerHealth = 100;
+                this.playerMaxHealth = 100;
+                this.currentEnergy = 3;
+                this.maxEnergy = 3;
+                this.playerBlock = 0;
+                this.enemies = [];
+                this.wave = 1;
+                this.bonusEnergyNextTurn = 0;
+                this.costReduction = 0;
+                this.enemyBlind = false;
+                this.selectedEnemy = null;
+                this.cardUpgrades = {};
+                
+                this.initDeckBuilding();
+            }
+
+            getThreeRandomCards() {
+                const shuffled = [...CARD_LIBRARY].sort(() => Math.random() - 0.5);
+                return shuffled.slice(0, 3);
+            }
+
+            initDeckBuilding() {
+                this.renderAvailableCards();
+            }
+
+            renderAvailableCards() {
+                const cardSelection = document.getElementById('availableCards');
+                cardSelection.innerHTML = '';
+                
+                this.currentCards.forEach((card, index) => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = 'available-card';
+                    cardEl.innerHTML = `
+                        <div>
+                            <div class="available-card-icon">${card.icon}</div>
+                            <div class="available-card-name">${card.name}</div>
+                            <div class="available-card-energy">⚡${card.energy} | 💰${card.price}</div>
+                            <div class="available-card-effect">${card.effect}</div>
+                        </div>
+                        <button class="select-button" onclick="game.addCardToDeck(${index})">Vali</button>
+                    `;
+                    cardSelection.appendChild(cardEl);
+                });
+            }
+
+            addCardToDeck(index) {
+                if (this.playerDeck.length < 20) {
+                    this.playerDeck.push(JSON.parse(JSON.stringify(this.currentCards[index])));
+                    this.currentCards = this.getThreeRandomCards();
+                    
+                    this.updateDeckDisplay();
+                    this.renderAvailableCards();
+                    
+                    if (this.playerDeck.length === 20) {
+                        document.getElementById('startButton').disabled = false;
+                    }
+                }
+            }
+
+            updateDeckDisplay() {
+                const deckList = document.getElementById('deckList');
+                const counter = document.querySelector('.deck-display h3');
+                counter.textContent = `Sinu pakk (${this.playerDeck.length}/20):`;
+                
+                const grouped = {};
+                this.playerDeck.forEach(card => {
+                    grouped[card.name] = (grouped[card.name] || 0) + 1;
+                });
+                
+                deckList.innerHTML = Object.entries(grouped)
+                    .map(([name, count]) => `
+                        <div class="deck-card-item">
+                            <span>${name} x${count}</span>
+                            <button class="remove-card-btn" onclick="game.removeCardFromDeck('${name}')">✕</button>
+                        </div>
+                    `)
+                    .join('');
+            }
+
+            removeCardFromDeck(cardName) {
+                const index = this.playerDeck.findIndex(card => card.name === cardName);
+                if (index > -1) {
+                    this.playerDeck.splice(index, 1);
+                    this.updateDeckDisplay();
+                    
+                    if (this.playerDeck.length < 20) {
+                        document.getElementById('startButton').disabled = true;
+                    }
+                }
+            }
+
+            startBattle() {
+                this.gamePhase = 'battle';
+                document.getElementById('deckBuildingScreen').classList.remove('active');
+                document.getElementById('battleScreen').classList.add('active');
+                
+                this.shuffleDeck();
+                this.createWave();
+                this.drawHand();
+                this.updateUI();
+            }
+
+            shuffleDeck() {
+                for (let i = this.playerDeck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.playerDeck[i], this.playerDeck[j]] = [this.playerDeck[j], this.playerDeck[i]];
+                }
+            }
+
+            createWave() {
+                this.enemies = [];
+                
+                if (this.wave === 25) {
+                    // Boss laine - VÕIMAS NÕID
+                    this.enemies.push({
+                        id: Math.random(),
+                        name: '👑 VÕIMAS NÕID',
+                        icon: '👑🧙',
+                        health: 120,
+                        maxHealth: 120,
+                        damage: 4,
+                        baseBlockChance: 0.4,
+                        block: 0,
+                        description: 'Ülimalt võimas nõid! Loob palju luukeresid ja on väga ohtlik!',
+                        summonSketon: true
+                    });
+                } else {
+                    const enemyCount = Math.min(2 + Math.floor(this.wave / 3), 4);
+                    
+                    for (let i = 0; i < enemyCount; i++) {
+                        const enemyType = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
+                        const health = enemyType.health + this.wave * 3;
+                        
+                        this.enemies.push({
+                            id: Math.random(),
+                            name: enemyType.name,
+                            icon: enemyType.icon,
+                            health: health,
+                            maxHealth: health,
+                            damage: enemyType.damage + Math.floor(this.wave / 2),
+                            baseBlockChance: enemyType.blockChance,
+                            block: 0,
+                            description: enemyType.description,
+                            summonSketon: enemyType.summonSketon || false
+                        });
+                    }
+                }
+                
+                this.selectedEnemy = null;
+            }
+
+            drawHand() {
+                while (this.hand.length < 5 && (this.playerDeck.length > 0 || this.discardPile.length > 0)) {
+                    if (this.playerDeck.length === 0 && this.discardPile.length > 0) {
+                        this.playerDeck = this.discardPile;
+                        this.discardPile = [];
+                        this.shuffleDeck();
+                    }
+                    
+                    if (this.playerDeck.length > 0) {
+                        this.hand.push(this.playerDeck.shift());
+                    }
+                }
+            }
+
+            selectEnemy(enemyId) {
+                this.selectedEnemy = this.enemies.find(e => e.id === enemyId);
+            }
+
+            playCard(cardIndex) {
+                const card = this.hand[cardIndex];
+                
+                if ((card.type === 'attack' || card.type === 'mixed' || card.type === 'hybrid') && !this.selectedEnemy) {
+                    alert('Vali vaenlane rünnakuks!');
+                    return;
+                }
+                
+                let cost = card.energy - this.costReduction;
+                if (cost < 0) cost = 0;
+                
+                if (this.currentEnergy < cost) {
+                    alert('Ei ole piisavalt energiat!');
+                    return;
+                }
+
+                this.currentEnergy -= cost;
+                this.costReduction = 0;
+                
+                let damage = card.damage;
+                let block = card.block || 0;
+                
+                // Rakenda upgrade boonused
+                const cardKey = card.name;
+                if (this.cardUpgrades[cardKey]) {
+                    if (card.type === 'attack' || card.type === 'mixed' || card.type === 'hybrid' || card.type === 'aoe') {
+                        damage += this.cardUpgrades[cardKey] * 3;
+                    }
+                    if (card.type === 'block') {
+                        block += this.cardUpgrades[cardKey] * 2;
+                    }
+                }
+                
+                switch(card.type) {
+                    case 'attack':
+                        if (this.selectedEnemy) {
+                            this.selectedEnemy.health -= damage;
+                        }
+                        break;
+                    case 'aoe':
+                        this.enemies.forEach(enemy => enemy.health -= damage);
+                        break;
+                    case 'block':
+                        this.playerBlock += block;
+                        break;
+                    case 'heal':
+                        this.playerHealth = Math.min(this.playerHealth + card.damage, this.playerMaxHealth);
+                        break;
+                    case 'energy':
+                        if (card.name === 'Energia puu') {
+                            this.maxEnergy += 2;
+                        } else {
+                            this.bonusEnergyNextTurn += card.effect.includes('+2') ? 2 : 1;
+                        }
+                        break;
+                    case 'mixed':
+                        if (this.selectedEnemy) {
+                            this.selectedEnemy.health -= damage;
+                        }
+                        this.playerBlock += block;
+                        break;
+                    case 'hybrid':
+                        if (card.name === 'Kiirus') {
+                            if (this.selectedEnemy) {
+                                this.selectedEnemy.health -= damage;
+                            }
+                            this.bonusEnergyNextTurn += 1;
+                        } else if (card.name === 'Kaitsev rünnak') {
+                            if (this.selectedEnemy) {
+                                this.selectedEnemy.health -= damage;
+                            }
+                            this.playerBlock += block;
+                        } else if (card.name === 'Elu nälg') {
+                            if (this.selectedEnemy) {
+                                this.selectedEnemy.health -= damage;
+                            }
+                            this.playerHealth = Math.min(this.playerHealth + 3, this.playerMaxHealth);
+                        } else if (card.name === 'Kahekordne löök') {
+                            if (this.selectedEnemy) {
+                                this.selectedEnemy.health -= damage;
+                            }
+                            this.bonusEnergyNextTurn += 1;
+                        }
+                        break;
+                    case 'special':
+                        if (card.name === 'Ussisurma fookus') {
+                            this.costReduction = 1;
+                        } else if (card.name === 'Pimestamine') {
+                            this.enemyBlind = true;
+                        } else if (card.name === 'Kaose võlu') {
+                            this.enemies.forEach(e => e.skipNextTwoTurns = true);
+                        }
+                        break;
+                }
+                
+                this.discardPile.push(this.hand[cardIndex]);
+                this.hand.splice(cardIndex, 1);
+                
+                this.enemies = this.enemies.filter(e => e.health > 0);
+                if (this.selectedEnemy && this.selectedEnemy.health <= 0) {
+                    this.selectedEnemy = null;
+                }
+                
+                this.drawHand();
+                this.updateUI();
+            }
+
+            endTurn() {
+                if (this.enemies.length === 0) {
+                    this.nextWave();
+                    return;
+                }
+
+                // Vaenlased võtavad blocki
+                this.enemies.forEach(enemy => {
+                    if (Math.random() < enemy.baseBlockChance) {
+                        enemy.block = 3 + Math.floor(this.wave / 2);
+                    }
+                });
+
+                // Nõid loob luukeresid
+                this.enemies.forEach(enemy => {
+                    if (enemy.summonSketon && Math.random() < 0.4) {
+                        const skelet = {
+                            id: Math.random(),
+                            name: 'Luukere',
+                            icon: '💀',
+                            health: 1,
+                            maxHealth: 1,
+                            damage: 1,
+                            baseBlockChance: 0,
+                            block: 0,
+                            description: 'Väike luukere. Tüütu aga nõrk.'
+                        };
+                        this.enemies.push(skelet);
+                    }
+                });
+
+                // Vaenlaste rünnakud
+                this.enemies.forEach(enemy => {
+                    if (enemy.skipNextTwoTurns) {
+                        enemy.skipNextTwoTurns = false;
+                        return;
+                    }
+
+                    if (this.enemyBlind) {
+                        return;
+                    }
+
+                    let damage = enemy.damage;
+                    
+                    if (enemy.block > 0) {
+                        damage = Math.max(0, damage - enemy.block);
+                        enemy.block = 0;
+                    }
+
+                    if (this.playerBlock > 0) {
+                        damage = Math.max(0, damage - this.playerBlock);
+                    }
+                    
+                    this.playerHealth -= damage;
+                });
+
+                this.playerBlock = 0;
+                this.enemyBlind = false;
+
+                this.maxEnergy += this.bonusEnergyNextTurn;
+                this.bonusEnergyNextTurn = 0;
+                this.currentEnergy = this.maxEnergy;
+                this.costReduction = 0;
+                this.selectedEnemy = null;
+                
+                this.drawHand();
+
+                if (this.playerHealth <= 0) {
+                    this.gameOver(false);
+                } else {
+                    this.updateUI();
+                }
+            }
+
+            nextWave() {
+                this.wave++;
+                if (this.wave > 25) {
+                    this.gameOver(true);
+                } else if (this.wave % 5 === 0) {
+                    // Iga 5. laine - upgrade valik
+                    document.getElementById('battleScreen').classList.remove('active');
+                    document.getElementById('waveRewardScreen').classList.add('active');
+                    document.getElementById('normalReward').style.display = 'none';
+                    document.getElementById('upgradeReward').style.display = 'block';
+                    document.getElementById('waveRewardSubtitle').textContent = `Laine ${this.wave} - Vali upgrade või taastamine`;
+                    
+                    this.renderUpgradeCards();
+                } else {
+                    // Normaalne laine - kaardi valik
+                    document.getElementById('battleScreen').classList.remove('active');
+                    document.getElementById('waveRewardScreen').classList.add('active');
+                    document.getElementById('normalReward').style.display = 'block';
+                    document.getElementById('upgradeReward').style.display = 'none';
+                    document.getElementById('waveRewardSubtitle').textContent = `Laine ${this.wave} - Vali uus kaart`;
+                    
+                    const rewardCardsDiv = document.getElementById('rewardCards');
+                    const rewardCards = this.getThreeRandomCards();
+                    
+                    rewardCardsDiv.innerHTML = rewardCards.map((card, index) => `
+                        <div class="reward-card">
+                            <div>
+                                <div class="reward-card-icon">${card.icon}</div>
+                                <div class="reward-card-name">${card.name}</div>
+                                <div class="reward-card-effect">${card.effect}</div>
+                            </div>
+                            <button class="reward-select-button" onclick="game.selectRewardCard(${index})">Vali kaart</button>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            selectRewardCard(index) {
+                const rewardCards = this.getThreeRandomCards();
+                const selectedCard = rewardCards[index];
+                
+                if (this.playerDeck.length < 50) {
+                    this.playerDeck.push(JSON.parse(JSON.stringify(selectedCard)));
+                }
+                
+                this.continueAfterReward();
+            }
+
+            renderUpgradeCards() {
+                const grouped = {};
+                this.playerDeck.forEach(card => {
+                    if (!grouped[card.name]) {
+                        grouped[card.name] = card;
+                    }
+                });
+                
+                const upgradeList = document.getElementById('upgradeCardsList');
+                upgradeList.innerHTML = Object.values(grouped).slice(0, 3).map((card, index) => `
+                    <div class="upgrade-card" onclick="game.upgradeCard('${card.name}')">
+                        <div class="upgrade-card-icon">${card.icon}</div>
+                        <div class="upgrade-card-name">${card.name}</div>
+                        <div class="upgrade-card-effect">${card.effect}</div>
+                    </div>
+                `).join('');
+            }
+
+            upgradeCard(cardName) {
+                this.cardUpgrades[cardName] = (this.cardUpgrades[cardName] || 0) + 1;
+                this.proceedAfterUpgrade();
+            }
+
+            healAll() {
+                this.playerHealth = this.playerMaxHealth;
+                this.proceedAfterUpgrade();
+            }
+
+            proceedAfterUpgrade() {
+                this.continueAfterReward();
+            }
+
+            continueAfterReward() {
+                this.currentEnergy = this.maxEnergy;
+                this.playerBlock = 0;
+                this.bonusEnergyNextTurn = 0;
+                this.costReduction = 0;
+                this.enemyBlind = false;
+                
+                this.createWave();
+                this.drawHand();
+                
+                document.getElementById('waveRewardScreen').classList.remove('active');
+                document.getElementById('battleScreen').classList.add('active');
+                
+                this.updateUI();
+            }
+
+            gameOver(won) {
+                this.gamePhase = 'gameOver';
+                document.getElementById('battleScreen').classList.remove('active');
+                document.getElementById('waveRewardScreen').classList.remove('active');
+                document.getElementById('gameOverScreen').classList.add('active');
+                
+                const title = document.getElementById('gameOverTitle');
+                const info = document.getElementById('gameOverInfo');
+                
+                if (won) {
+                    title.textContent = '🎉 SA VÕITSID! 🎉';
+                    title.classList.add('win');
+                    title.classList.remove('lose');
+                    info.textContent = `Tapasid kõik 25 lainet ja võitsid võimsa nõia! LEGENDAARNE!`;
+                } else {
+                    title.textContent = '💀 SA KAOTASID! 💀';
+                    title.classList.add('lose');
+                    title.classList.remove('win');
+                    info.textContent = `Jõudsid ${this.wave} laineile enne kui said tapetud. Proovi uuesti!`;
+                }
+            }
+
+            updateUI() {
+                const healthPercent = (this.playerHealth / this.playerMaxHealth) * 100;
+                document.getElementById('playerHealthFill').style.width = healthPercent + '%';
+                document.getElementById('playerHealthText').textContent = `${this.playerHealth}/${this.playerMaxHealth}`;
+                
+                document.getElementById('energyDisplay').textContent = `Energia: ${this.currentEnergy}/${this.maxEnergy}${this.playerBlock > 0 ? ` | Kaitse: ${this.playerBlock}` : ''}`;
+                
+                document.getElementById('deckInfo').textContent = `Pakis: ${this.playerDeck.length} | Prügis: ${this.discardPile.length}`;
+                
+                document.getElementById('playerWaveCounter').textContent = `Laine ${this.wave}/25`;
+                
+                const handCards = document.getElementById('handCards');
+                handCards.innerHTML = this.hand.map((card, index) => {
+                    let cost = card.energy - this.costReduction;
+                    if (cost < 0) cost = 0;
+                    const canPlay = this.currentEnergy >= cost;
+                    return `
+                        <div class="hand-card ${!canPlay ? 'disabled' : ''}" onclick="game.playCard(${index})">
+                            <div class="hand-card-icon">${card.icon}</div>
+                            <div class="hand-card-name">${card.name}</div>
+                            <div class="hand-card-energy">⚡${cost}</div>
+                            <div class="hand-card-effect">${card.effect}</div>
+                            <div class="hand-card-type">${card.type}</div>
+                        </div>
+                    `;
+                }).join('');
+                
+                const enemiesList = document.getElementById('enemiesList');
+                enemiesList.innerHTML = this.enemies.map(enemy => {
+                    const healthPercent = (enemy.health / enemy.maxHealth) * 100;
+                    const isSelected = this.selectedEnemy && this.selectedEnemy.id === enemy.id;
+                    return `
+                        <div class="enemy-item ${isSelected ? 'selected' : ''}" onclick="game.selectEnemy(${enemy.id})">
+                            <div class="enemy-header">
+                                <span class="enemy-icon">${enemy.icon}</span>
+                                <div class="enemy-name">${enemy.name}</div>
+                            </div>
+                            <div class="health-bar">
+                                <div class="health-fill" style="width: ${healthPercent}%; background: linear-gradient(90deg, #ff6b6b, #ff4444);">
+                                    <span style="font-size: 11px;">${enemy.health}/${enemy.maxHealth}</span>
+                                </div>
+                            </div>
+                            <div class="enemy-stats">⚔️ Kahjustus: ${enemy.damage}</div>
+                            ${enemy.block > 0 ? `<div class="enemy-block-indicator">🛡️ Kaitse: ${enemy.block}</div>` : ''}
+                            <div class="enemy-description">${enemy.description}</div>
+                        </div>
+                    `;
+                }).join('');
+                
+                const endTurnBtn = document.getElementById('endTurnButton');
+                if (this.enemies.length === 0) {
+                    endTurnBtn.textContent = '➡️ Järgmine laine';
+                } else {
+                    endTurnBtn.textContent = '⏹️ Lõpeta käik';
+                }
+            }
+
+            restart() {
+                location.reload();
+            }
+        }
+
+        let game;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            game = new Game();
+            
+            document.getElementById('startButton').addEventListener('click', () => {
+                game.startBattle();
+            });
+
+            document.getElementById('endTurnButton').addEventListener('click', () => {
+                game.endTurn();
+            });
+
+            document.getElementById('restartButton').addEventListener('click', () => {
+                game.restart();
+            });
+        });
+    </script>
+</body>
+</html>
